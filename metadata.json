@@ -1,0 +1,8 @@
+{
+  "name": "TinkerBlocks — Visual Arduino Coding Studio",
+  "description": "Kid-friendly Scratch-style drag-and-drop visual coding studio for Arduino with live C++ preview, virtual circuit simulator, real ATmega328P HEX compiler, and Bluetooth/USB flashing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

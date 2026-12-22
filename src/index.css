@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "./theme/tokens.css";
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Subtly dotted hardware engineering surface */
+.engineering-dots-bg {
+  background-color: #fbfbfa;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Legacy grid utility kept for Landing Page hero */
+.workshop-grid-bg {
+  background-color: #faf8f4;
+  background-image:
+    linear-gradient(to right, rgba(203, 213, 225, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(203, 213, 225, 0.45) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Warm light cream engineering dot-grid for flagship landing page */
+.landing-dot-grid {
+  background-color: #faf6ee;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.1) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+/* Hide Blockly's built-in left category rail (replaced by custom compact rail) */
+.blocklyToolboxDiv,
+.blocklyToolbox {
+  display: none !important;
+  width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
+/* Override Tailwind v4 preflight `svg { display: block }` when Blockly hides scrollbars via display="none" */
+.injectionDiv svg[display="none"],
+.blocklySvg[display="none"],
+svg.blocklyScrollbarVertical[display="none"],
+svg.blocklyScrollbarHorizontal[display="none"],
+svg.blocklyFlyoutScrollbar[display="none"] {
+  display: none !important;
+}
+
+.blocklyFlyoutBackground {
+  fill: #f8fafc !important;
+  fill-opacity: 0.98 !important;
+}
+
+.blocklyFlyout {
+  border-right: 1px solid #cbd5e1 !important;
+}
+
+.blocklySvg {
+  background-color: transparent !important;
+}
+
+.blocklyMainBackground {
+  stroke: none !important;
+}
+
+.blocklyScrollbarBackground {
+  fill: transparent !important;
+}
+
+.blocklyScrollbarHandle {
+  fill: #94a3b8 !important;
+  fill-opacity: 0.45 !important;
+}
+
+.blocklyScrollbarHandle:hover {
+  fill: #64748b !important;
+  fill-opacity: 0.75 !important;
+}
+
+.blocklyText {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+  font-weight: 600 !important;
+}
+
+.blocklyDropdownText {
+  font-family: "JetBrains Mono", monospace !important;
+  font-weight: 600 !important;
+}
+
+/* Clean horizontal scrolling on touch toolbars/tabs without ugly scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Respect iOS home-indicator safe area on mobile/tablet bars */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+

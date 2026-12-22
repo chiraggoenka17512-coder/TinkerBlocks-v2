@@ -1,0 +1,571 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Root user document anchoring cloud-saved Blockly sketches, 3D circuits, and activity logs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the TinkerBlocks navigation bar.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account record was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest account activity."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Self-registered student classroom profile recording class, section, roll number, registration code, and live progress counters.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentLoginId": {
+          "type": "string",
+          "description": "Short human-memorable login code used by the student on any lab computer.",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name entered by the student.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "description": "Class or grade name (e.g. Grade 7, Class 8).",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "section": {
+          "type": "string",
+          "description": "Class section (e.g. A, B, C).",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "rollNumber": {
+          "type": "string",
+          "description": "Student roll number within the class/section.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "registrationCode": {
+          "type": "string",
+          "description": "Normalized registration code used to join.",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "codeType": {
+          "type": "string",
+          "description": "Which registration code mechanism was used.",
+          "enum": ["class", "individual", "pattern"]
+        },
+        "projectCount": {
+          "type": "integer",
+          "description": "Number of saved Blockly sketches."
+        },
+        "circuitCount": {
+          "type": "integer",
+          "description": "Number of saved 3D circuits."
+        },
+        "simulationRuns": {
+          "type": "integer",
+          "description": "Total number of recorded simulation runs."
+        },
+        "completedChallengeIds": {
+          "type": "array",
+          "description": "IDs of completed 3D Lab Challenges (max 20)."
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest student activity."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile/progress update."
+        }
+      },
+      "required": [
+        "uid",
+        "studentLoginId",
+        "displayName",
+        "className",
+        "section",
+        "rollNumber",
+        "registrationCode",
+        "codeType",
+        "projectCount",
+        "circuitCount",
+        "simulationRuns",
+        "completedChallengeIds",
+        "lastActiveAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherAllowlistEntry": {
+      "title": "TeacherAllowlistEntry",
+      "description": "Allowlisted co-teacher Google account allowed to access the Teacher Classroom Dashboard.",
+      "type": "object",
+      "properties": {
+        "emailKey": {
+          "type": "string",
+          "description": "Normalized alphanumeric/underscore document ID derived from lowercase email.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Lowercase Google email address of the teacher.",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional teacher display label.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "Email of the teacher who added this co-teacher.",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this co-teacher currently has active access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["emailKey", "email", "displayName", "addedBy", "active", "createdAt", "updatedAt"]
+    },
+    "RegistrationCode": {
+      "title": "RegistrationCode",
+      "description": "Class join code (reusable) or individual single-use student registration code managed by teachers.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Normalized uppercase code matching document ID.",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["class", "individual"]
+        },
+        "className": {
+          "type": "string",
+          "description": "Optional default class/grade associated with this code.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "section": {
+          "type": "string",
+          "description": "Optional default section associated with this code.",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether new students can currently register using this code."
+        },
+        "maxUses": {
+          "type": "integer",
+          "description": "Maximum allowed registrations (1 for individual, up to 500 for class)."
+        },
+        "usedCount": {
+          "type": "integer",
+          "description": "Number of students who have registered with this code."
+        },
+        "claimedByUid": {
+          "type": "string",
+          "description": "UID of claiming student for single-use codes (empty string if unclaimed).",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "claimedByName": {
+          "type": "string",
+          "description": "Name of claiming student for single-use codes (empty string if unclaimed).",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Email of the teacher who created the code.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "code",
+        "type",
+        "className",
+        "section",
+        "active",
+        "maxUses",
+        "usedCount",
+        "claimedByUid",
+        "claimedByName",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CodePatternConfig": {
+      "title": "CodePatternConfig",
+      "description": "Optional school-wide regex pattern allowing students with matching ID codes to self-register.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "patternRegex": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "exampleCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 48
+        },
+        "hintText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "defaultClass": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "defaultSection": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enabled",
+        "patternRegex",
+        "exampleCode",
+        "hintText",
+        "defaultClass",
+        "defaultSection",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ClaimedCodeLock": {
+      "title": "ClaimedCodeLock",
+      "description": "Atomic lock document preventing duplicate registrations with the same pattern-matched code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "claimedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "studentLoginId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "claimedByUid", "claimedByName", "studentLoginId", "claimedAt"]
+    },
+    "ActivityEvent": {
+      "title": "ActivityEvent",
+      "description": "Append-only work milestone recorded automatically for a student's portfolio timeline.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["project_saved", "circuit_saved", "lab_completed", "simulation_run"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "boardId": {
+          "type": "string",
+          "enum": ["uno-hc05", "nano", "esp32-ble", "esp32-s3", "esp32-c3", "rpi-pico", "rpi-pico-w", "rpi-zero-2w", "rpi-4b", "rpi-5"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "kind", "title", "detail", "boardId", "createdAt"]
+    },
+    "ArduinoProject": {
+      "title": "ArduinoProject",
+      "description": "Saved Blockly Arduino workspace belonging to a specific student user, with optional teacher grade and remarks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "boardId": {
+          "type": "string",
+          "enum": ["uno-hc05", "nano", "esp32-ble", "esp32-s3", "esp32-c3", "rpi-pico", "rpi-pico-w", "rpi-zero-2w", "rpi-4b", "rpi-5"]
+        },
+        "workspaceJson": {
+          "type": "object",
+          "description": "Native Firestore Map representing the serialized Blockly workspace state."
+        },
+        "teacherGrade": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "teacherRemark": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "boardId", "workspaceJson", "createdAt", "updatedAt"]
+    },
+    "SavedCircuit": {
+      "title": "SavedCircuit",
+      "description": "Saved 3D Build Mode electronics circuit belonging to a specific student user, with optional teacher grade and remarks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "boardId": {
+          "type": "string",
+          "enum": ["uno-hc05", "nano", "esp32-ble", "esp32-s3", "esp32-c3", "rpi-pico", "rpi-pico-w", "rpi-zero-2w", "rpi-4b", "rpi-5"]
+        },
+        "bbCols": {
+          "type": "integer"
+        },
+        "parts": {
+          "type": "array"
+        },
+        "wires": {
+          "type": "array"
+        },
+        "teacherGrade": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "teacherRemark": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "name", "boardId", "bbCols", "parts", "wires", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account anchor document."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ArduinoProject" },
+      "description": "Student-owned Blockly Arduino workspaces (owner read/write, teacher read & grade/remark update)."
+    },
+    "/users/{userId}/circuits/{circuitId}": {
+      "schema": { "$ref": "#/entities/SavedCircuit" },
+      "description": "Student-owned 3D Build Mode circuits (owner read/write, teacher read & grade/remark update)."
+    },
+    "/users/{userId}/activity/{eventId}": {
+      "schema": { "$ref": "#/entities/ActivityEvent" },
+      "description": "Append-only work activity timeline for student progress tracking (owner create/read, teacher read)."
+    },
+    "/students/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Self-registered student classroom profile and progress summary (owner read/write, teacher list/read)."
+    },
+    "/teachers/{teacherEmailKey}": {
+      "schema": { "$ref": "#/entities/TeacherAllowlistEntry" },
+      "description": "Allowlisted co-teacher Google email entries managed by active teachers."
+    },
+    "/registrationCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/RegistrationCode" },
+      "description": "Class join codes and individual single-use student codes managed by teachers."
+    },
+    "/codeSettings/pattern": {
+      "schema": { "$ref": "#/entities/CodePatternConfig" },
+      "description": "Active school-wide code regex pattern configuration."
+    },
+    "/claimedCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/ClaimedCodeLock" },
+      "description": "Atomic anti-duplicate lock records for pattern-matched student registration codes."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ArduinoProject" },
+      "description": "Optional top-level project documents scoped strictly by ownerUid or userId."
+    }
+  }
+}

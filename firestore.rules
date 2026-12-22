@@ -1,0 +1,699 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 48 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function normalizedCallerEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function callerTeacherKey() {
+      return normalizedCallerEmail().replace('[^a-z0-9]', '_');
+    }
+
+    function isLeadTeacher() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true
+        && normalizedCallerEmail() == 'hemantgoenka55@gmail.com';
+    }
+
+    function isTeacher() {
+      return isLeadTeacher()
+        || (
+          isSignedIn()
+          && request.auth.token.email is string
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/teachers/$(callerTeacherKey()))
+          && get(/databases/$(database)/documents/teachers/$(callerTeacherKey())).data.active == true
+        );
+    }
+
+    function isProjectOwnerDoc(data) {
+      return isSignedIn() && (
+        ('userId' in data && data.userId == request.auth.uid) ||
+        ('ownerUid' in data && data.ownerUid == request.auth.uid)
+      );
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'studentLoginId',
+          'displayName',
+          'className',
+          'section',
+          'rollNumber',
+          'registrationCode',
+          'codeType',
+          'projectCount',
+          'circuitCount',
+          'simulationRuns',
+          'completedChallengeIds',
+          'lastActiveAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'studentLoginId',
+          'displayName',
+          'className',
+          'section',
+          'rollNumber',
+          'registrationCode',
+          'codeType',
+          'projectCount',
+          'circuitCount',
+          'simulationRuns',
+          'completedChallengeIds',
+          'lastActiveAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.studentLoginId is string
+        && data.studentLoginId.size() >= 2
+        && data.studentLoginId.size() <= 40
+        && data.studentLoginId.matches('^[A-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.className is string
+        && data.className.size() >= 1
+        && data.className.size() <= 32
+        && data.section is string
+        && data.section.size() >= 1
+        && data.section.size() <= 16
+        && data.rollNumber is string
+        && data.rollNumber.size() >= 1
+        && data.rollNumber.size() <= 24
+        && isValidCode(data.registrationCode)
+        && data.codeType in ['class', 'individual', 'pattern']
+        && data.projectCount is int
+        && data.projectCount >= 0
+        && data.projectCount <= 500
+        && data.circuitCount is int
+        && data.circuitCount >= 0
+        && data.circuitCount <= 500
+        && data.simulationRuns is int
+        && data.simulationRuns >= 0
+        && data.simulationRuns <= 100000
+        && data.completedChallengeIds is list
+        && data.completedChallengeIds.size() <= 20
+        && (data.completedChallengeIds.size() == 0 || data.completedChallengeIds[0] is string)
+        && data.lastActiveAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasValidStudentRegistrationProof(data, userId) {
+      return (
+        data.codeType == 'class'
+        && exists(/databases/$(database)/documents/registrationCodes/$(data.registrationCode))
+        && get(/databases/$(database)/documents/registrationCodes/$(data.registrationCode)).data.active == true
+        && get(/databases/$(database)/documents/registrationCodes/$(data.registrationCode)).data.type == 'class'
+        && get(/databases/$(database)/documents/registrationCodes/$(data.registrationCode)).data.usedCount < get(/databases/$(database)/documents/registrationCodes/$(data.registrationCode)).data.maxUses
+      ) || (
+        data.codeType == 'individual'
+        && existsAfter(/databases/$(database)/documents/registrationCodes/$(data.registrationCode))
+        && getAfter(/databases/$(database)/documents/registrationCodes/$(data.registrationCode)).data.type == 'individual'
+        && getAfter(/databases/$(database)/documents/registrationCodes/$(data.registrationCode)).data.claimedByUid == userId
+      ) || (
+        data.codeType == 'pattern'
+        && existsAfter(/databases/$(database)/documents/claimedCodes/$(data.registrationCode))
+        && getAfter(/databases/$(database)/documents/claimedCodes/$(data.registrationCode)).data.claimedByUid == userId
+      );
+    }
+
+    function isValidTeacherEntry(data, teacherEmailKey) {
+      return data.keys().hasAll(['emailKey', 'email', 'displayName', 'addedBy', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['emailKey', 'email', 'displayName', 'addedBy', 'active', 'createdAt', 'updatedAt'])
+        && data.emailKey is string
+        && data.emailKey == teacherEmailKey
+        && data.emailKey.size() >= 3
+        && data.emailKey.size() <= 128
+        && data.emailKey.matches('^[a-z0-9_]+$')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.addedBy is string
+        && data.addedBy.size() >= 5
+        && data.addedBy.size() <= 120
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistrationCode(data, codeId) {
+      return data.keys().hasAll([
+          'code',
+          'type',
+          'className',
+          'section',
+          'active',
+          'maxUses',
+          'usedCount',
+          'claimedByUid',
+          'claimedByName',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code',
+          'type',
+          'className',
+          'section',
+          'active',
+          'maxUses',
+          'usedCount',
+          'claimedByUid',
+          'claimedByName',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidCode(data.code)
+        && data.code == codeId
+        && data.type in ['class', 'individual']
+        && data.className is string
+        && data.className.size() <= 32
+        && data.section is string
+        && data.section.size() <= 16
+        && data.active is bool
+        && data.maxUses is int
+        && data.maxUses >= 1
+        && data.maxUses <= 500
+        && data.usedCount is int
+        && data.usedCount >= 0
+        && data.usedCount <= data.maxUses
+        && data.claimedByUid is string
+        && data.claimedByUid.size() <= 128
+        && data.claimedByName is string
+        && data.claimedByName.size() <= 80
+        && data.createdBy is string
+        && data.createdBy.size() >= 3
+        && data.createdBy.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCodePatternConfig(data) {
+      return data.keys().hasAll([
+          'enabled',
+          'patternRegex',
+          'exampleCode',
+          'hintText',
+          'defaultClass',
+          'defaultSection',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enabled',
+          'patternRegex',
+          'exampleCode',
+          'hintText',
+          'defaultClass',
+          'defaultSection',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.enabled is bool
+        && data.patternRegex is string
+        && data.patternRegex.size() >= 1
+        && data.patternRegex.size() <= 120
+        && data.exampleCode is string
+        && data.exampleCode.size() <= 48
+        && data.hintText is string
+        && data.hintText.size() <= 160
+        && data.defaultClass is string
+        && data.defaultClass.size() <= 32
+        && data.defaultSection is string
+        && data.defaultSection.size() <= 16
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 3
+        && data.updatedBy.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClaimedCodeLock(data, codeId) {
+      return data.keys().hasAll(['code', 'claimedByUid', 'claimedByName', 'studentLoginId', 'claimedAt'])
+        && data.keys().hasOnly(['code', 'claimedByUid', 'claimedByName', 'studentLoginId', 'claimedAt'])
+        && isValidCode(data.code)
+        && data.code == codeId
+        && isValidId(data.claimedByUid)
+        && data.claimedByUid == request.auth.uid
+        && data.claimedByName is string
+        && data.claimedByName.size() >= 1
+        && data.claimedByName.size() <= 80
+        && data.studentLoginId is string
+        && data.studentLoginId.size() >= 2
+        && data.studentLoginId.size() <= 40
+        && data.studentLoginId.matches('^[A-Z0-9_\\-]+$')
+        && data.claimedAt is timestamp;
+    }
+
+    function isValidActivityEvent(data, userId, eventId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'kind', 'title', 'detail', 'boardId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'kind', 'title', 'detail', 'boardId', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == eventId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == userId
+        && data.kind in ['project_saved', 'circuit_saved', 'lab_completed', 'simulation_run']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.detail is string
+        && data.detail.size() <= 200
+        && data.boardId in ['uno-hc05', 'nano', 'esp32-ble', 'esp32-s3', 'esp32-c3', 'rpi-pico', 'rpi-pico-w', 'rpi-zero-2w', 'rpi-4b', 'rpi-5']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorkspaceJson(state) {
+      return state is map
+        && state.keys().hasOnly(['blocks', 'variables'])
+        && state.size() <= 2;
+    }
+
+    function hasValidOptionalFeedback(data) {
+      return (!('teacherGrade' in data) || (data.teacherGrade is string && data.teacherGrade.size() <= 24))
+        && (!('teacherRemark' in data) || (data.teacherRemark is string && data.teacherRemark.size() <= 500))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 120))
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp);
+    }
+
+    function isValidArduinoProject(data, userId) {
+      return data.keys().hasAll(['name', 'boardId', 'workspaceJson', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'userId',
+          'name',
+          'boardId',
+          'workspaceJson',
+          'teacherGrade',
+          'teacherRemark',
+          'reviewedBy',
+          'reviewedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && (!('id' in data) || isValidId(data.id))
+        && (!('ownerUid' in data) || data.ownerUid == userId)
+        && (!('userId' in data) || data.userId == userId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.boardId in ['uno-hc05', 'nano', 'esp32-ble', 'esp32-s3', 'esp32-c3', 'rpi-pico', 'rpi-pico-w', 'rpi-zero-2w', 'rpi-4b', 'rpi-5']
+        && isValidWorkspaceJson(data.workspaceJson)
+        && hasValidOptionalFeedback(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedCircuit(data, userId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'boardId', 'bbCols', 'parts', 'wires', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'name',
+          'boardId',
+          'bbCols',
+          'parts',
+          'wires',
+          'teacherGrade',
+          'teacherRemark',
+          'reviewedBy',
+          'reviewedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerUid == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.boardId in ['uno-hc05', 'nano', 'esp32-ble', 'esp32-s3', 'esp32-c3', 'rpi-pico', 'rpi-pico-w', 'rpi-zero-2w', 'rpi-4b', 'rpi-5']
+        && data.bbCols is int
+        && data.bbCols >= 30
+        && data.bbCols <= 60
+        && data.parts is list
+        && data.parts.size() <= 60
+        && data.wires is list
+        && data.wires.size() <= 120
+        && hasValidOptionalFeedback(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Teacher Allowlist (/teachers/{teacherEmailKey})
+    // =========================================================================
+    match /teachers/{teacherEmailKey} {
+      allow get: if isValidId(teacherEmailKey) && (isTeacher() || (isSignedIn() && request.auth.token.email is string && request.auth.token.email_verified == true && callerTeacherKey() == teacherEmailKey));
+      allow list: if isTeacher();
+      allow create: if isValidId(teacherEmailKey)
+        && isTeacher()
+        && isValidTeacherEntry(incoming(), teacherEmailKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(teacherEmailKey)
+        && isTeacher()
+        && isValidTeacherEntry(incoming(), teacherEmailKey)
+        && incoming().emailKey == existing().emailKey
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'active', 'updatedAt']);
+      allow delete: if isValidId(teacherEmailKey) && isTeacher();
+    }
+
+    // =========================================================================
+    // Registration Codes (/registrationCodes/{codeId})
+    // =========================================================================
+    match /registrationCodes/{codeId} {
+      allow get: if isValidCode(codeId) && isSignedIn();
+      allow list: if isTeacher();
+      allow create: if isValidCode(codeId)
+        && isTeacher()
+        && isValidRegistrationCode(incoming(), codeId)
+        && incoming().usedCount == 0
+        && incoming().claimedByUid == ''
+        && incoming().claimedByName == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidCode(codeId)
+        && isSignedIn()
+        && isValidRegistrationCode(incoming(), codeId)
+        && incoming().code == existing().code
+        && incoming().type == existing().type
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Teacher toggles/edits code limits
+          (
+            isTeacher()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['className', 'section', 'active', 'maxUses', 'updatedAt'])
+          )
+          ||
+          // Action 2: Student atomically claims an unclaimed individual code
+          (
+            existing().active == true
+            && existing().type == 'individual'
+            && existing().claimedByUid == ''
+            && existing().usedCount == 0
+            && incoming().claimedByUid == request.auth.uid
+            && incoming().claimedByName.size() >= 1
+            && incoming().usedCount == 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['claimedByUid', 'claimedByName', 'usedCount', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/students/$(request.auth.uid))
+          )
+          ||
+          // Action 3: Student atomically joins with an active reusable class code
+          (
+            existing().active == true
+            && existing().type == 'class'
+            && existing().usedCount < existing().maxUses
+            && incoming().usedCount == existing().usedCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/students/$(request.auth.uid))
+          )
+        );
+      allow delete: if isValidCode(codeId) && isTeacher();
+    }
+
+    // =========================================================================
+    // Pattern Config (/codeSettings/pattern) & Pattern Locks (/claimedCodes/{codeId})
+    // =========================================================================
+    match /codeSettings/{settingId} {
+      allow get: if settingId == 'pattern' && isSignedIn();
+      allow list: if false;
+      allow create: if settingId == 'pattern'
+        && isTeacher()
+        && isValidCodePatternConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if settingId == 'pattern'
+        && isTeacher()
+        && isValidCodePatternConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled',
+          'patternRegex',
+          'exampleCode',
+          'hintText',
+          'defaultClass',
+          'defaultSection',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /claimedCodes/{codeId} {
+      allow get: if isValidCode(codeId) && isSignedIn();
+      allow list: if isTeacher();
+      allow create: if isValidCode(codeId)
+        && isSignedIn()
+        && isValidClaimedCodeLock(incoming(), codeId)
+        && incoming().claimedAt == request.time
+        && exists(/databases/$(database)/documents/codeSettings/pattern)
+        && get(/databases/$(database)/documents/codeSettings/pattern).data.enabled == true
+        && codeId.matches(get(/databases/$(database)/documents/codeSettings/pattern).data.patternRegex)
+        && existsAfter(/databases/$(database)/documents/students/$(request.auth.uid));
+      allow update: if false;
+      allow delete: if isValidCode(codeId) && isTeacher();
+    }
+
+    // =========================================================================
+    // Student Classroom Profiles (/students/{userId})
+    // =========================================================================
+    match /students/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isTeacher());
+      allow list: if isTeacher();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastActiveAt == request.time
+        && hasValidStudentRegistrationProof(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isSignedIn()
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().studentLoginId == existing().studentLoginId
+        && incoming().registrationCode == existing().registrationCode
+        && incoming().codeType == existing().codeType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'className',
+              'section',
+              'rollNumber',
+              'projectCount',
+              'circuitCount',
+              'simulationRuns',
+              'completedChallengeIds',
+              'lastActiveAt',
+              'updatedAt'
+            ])
+          )
+          ||
+          (
+            isTeacher()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'className',
+              'section',
+              'rollNumber',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isTeacher();
+    }
+
+    // =========================================================================
+    // User Workspaces (/users/{userId} & subcollections)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isTeacher());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt', 'email', 'photoURL']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && (isOwner(userId) || isTeacher());
+        allow list: if isValidId(userId) && (isOwner(userId) || isTeacher());
+        allow create: if isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidArduinoProject(incoming(), userId)
+          && !('teacherGrade' in incoming())
+          && !('teacherRemark' in incoming())
+          && !('reviewedBy' in incoming())
+          && !('reviewedAt' in incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(projectId)
+          && isSignedIn()
+          && isValidArduinoProject(incoming(), userId)
+          && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+          && (!('ownerUid' in existing()) || !('ownerUid' in incoming()) || incoming().ownerUid == existing().ownerUid)
+          && (!('userId' in existing()) || !('userId' in incoming()) || incoming().userId == existing().userId)
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Student edits their own sketch (cannot alter grading fields)
+            (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['id', 'ownerUid', 'userId', 'name', 'boardId', 'workspaceJson', 'workspaceState', 'createdAt', 'updatedAt'])
+            )
+            ||
+            // Action 2: Teacher posts grade and remark (cannot alter student sketch)
+            (
+              isTeacher()
+              && incoming().reviewedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['teacherGrade', 'teacherRemark', 'reviewedBy', 'reviewedAt', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+      }
+
+      match /circuits/{circuitId} {
+        allow get: if isValidId(userId) && isValidId(circuitId) && (isOwner(userId) || isTeacher());
+        allow list: if isValidId(userId) && (isOwner(userId) || isTeacher());
+        allow create: if isValidId(userId)
+          && isValidId(circuitId)
+          && isOwner(userId)
+          && isValidSavedCircuit(incoming(), userId)
+          && incoming().id == circuitId
+          && !('teacherGrade' in incoming())
+          && !('teacherRemark' in incoming())
+          && !('reviewedBy' in incoming())
+          && !('reviewedAt' in incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(circuitId)
+          && isSignedIn()
+          && isValidSavedCircuit(incoming(), userId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Student edits their own 3D circuit
+            (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'boardId', 'bbCols', 'parts', 'wires', 'updatedAt'])
+            )
+            ||
+            // Action 2: Teacher posts grade and remark on 3D circuit
+            (
+              isTeacher()
+              && incoming().reviewedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['teacherGrade', 'teacherRemark', 'reviewedBy', 'reviewedAt', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(circuitId) && isOwner(userId);
+      }
+
+      match /activity/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && (isOwner(userId) || isTeacher());
+        allow list: if isValidId(userId) && (isOwner(userId) || isTeacher());
+        allow create: if isValidId(userId)
+          && isValidId(eventId)
+          && isOwner(userId)
+          && isValidActivityEvent(incoming(), userId, eventId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isProjectOwnerDoc(existing());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && isValidArduinoProject(incoming(), request.auth.uid)
+        && isProjectOwnerDoc(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isProjectOwnerDoc(existing())
+        && isValidArduinoProject(incoming(), request.auth.uid)
+        && isProjectOwnerDoc(incoming())
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && (!('ownerUid' in existing()) || !('ownerUid' in incoming()) || incoming().ownerUid == existing().ownerUid)
+        && (!('userId' in existing()) || !('userId' in incoming()) || incoming().userId == existing().userId)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'boardId', 'workspaceJson', 'updatedAt']);
+      allow delete: if isValidId(projectId) && isProjectOwnerDoc(existing());
+    }
+  }
+}

@@ -1,0 +1,138 @@
+/* Single Source of Truth — TinkerBlocks 60-30-10 Design System */
+:root {
+  /* 3 Neutral Surface Tiers */
+  --tb-bg-base: #090B0E;
+  --tb-bg-surface: #111419;
+  --tb-bg-elevated: #171B22;
+  --tb-bg-glass: rgba(17, 20, 25, 0.78);
+
+  /* Borders & Inner Top Light */
+  --tb-border: rgba(255, 255, 255, 0.08);
+  --tb-inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Text */
+  --tb-text-primary: #E6EAEE;
+  --tb-text-muted: rgba(255, 255, 255, 0.56);
+  --tb-text-section: rgba(255, 255, 255, 0.50);
+
+  /* Single Muted Primary Accent (45%–60% saturation) */
+  --tb-accent: #2F8A98;
+  --tb-accent-soft: rgba(47, 138, 152, 0.16);
+
+  /* Spacing & Radius Tokens */
+  --tb-radius-ctrl: 6px;
+  --tb-radius-panel: 10px;
+  --tb-ease: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Precision-Tool Typography Scale */
+  --tb-fs-ctrl: 13px;
+  --tb-fs-label: 12px;
+  --tb-fs-section: 11px;
+}
+
+/* Global Surface & Glass Utilities */
+.tb-panel {
+  background: var(--tb-bg-surface);
+  border: 1px solid var(--tb-border);
+  box-shadow: var(--tb-inner-light);
+  border-radius: var(--tb-radius-panel);
+}
+
+.tb-glass {
+  background: var(--tb-bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--tb-border);
+  box-shadow: var(--tb-inner-light);
+  border-radius: var(--tb-radius-panel);
+}
+
+.tb-section-label {
+  font-size: var(--tb-fs-section);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tb-text-section);
+  font-weight: 600;
+}
+
+.tb-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Micro-Interactions on Buttons & Controls */
+button,
+[role="tab"] {
+  transition:
+    background-color var(--tb-ease),
+    border-color var(--tb-ease),
+    color var(--tb-ease),
+    opacity var(--tb-ease),
+    transform var(--tb-ease);
+}
+
+button:active:not(:disabled),
+[role="tab"]:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Custom Slim High-Craft Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Custom Slim Range Sliders */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--tb-accent);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform var(--tb-ease);
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+/* Custom Checkboxes */
+input[type="checkbox"] {
+  accent-color: var(--tb-accent);
+}
+
+/* Custom Dark Select Controls */
+select {
+  border-radius: var(--tb-radius-ctrl);
+  transition: border-color var(--tb-ease), background-color var(--tb-ease);
+}
