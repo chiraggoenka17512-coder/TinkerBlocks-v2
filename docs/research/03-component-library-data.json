@@ -1,0 +1,238 @@
+{
+  "schema_version": "1.0.0",
+  "units": {
+    "dimensions": "mm",
+    "pitch": "mm",
+    "current": "mA",
+    "cost": "USD / INR (approx)"
+  },
+  "components": [
+    {
+      "id": "arduino_uno_r3",
+      "name": "Arduino Uno R3",
+      "category": "mcu_board",
+      "dimensions": { "width_mm": 53.34, "length_mm": 68.58, "height_mm": 15.0 },
+      "footprint": { "name": "Arduino_UNO_R3", "pad_pitch_mm": 2.54, "mounting_holes": 4, "hole_diameter_mm": 3.2 },
+      "typical_current_ma": { "idle": 45, "active_max": 200 },
+      "operating_voltage_v": 5.0,
+      "cost_approx": { "usd": 4.5, "inr": 380, "note": "Compatible clone; official ~USD 27 / INR 2200" },
+      "pins": [
+        { "name": "IOREF", "type": "Power" },
+        { "name": "RESET", "type": "Control" },
+        { "name": "3V3", "type": "Power" },
+        { "name": "5V", "type": "Power" },
+        { "name": "GND", "type": "GND" },
+        { "name": "VIN", "type": "Power" },
+        { "name": "A0", "type": "GPIO/ADC" },
+        { "name": "A1", "type": "GPIO/ADC" },
+        { "name": "A2", "type": "GPIO/ADC" },
+        { "name": "A3", "type": "GPIO/ADC" },
+        { "name": "A4", "type": "I2C/SDA" },
+        { "name": "A5", "type": "I2C/SCL" },
+        { "name": "D0", "type": "GPIO/RX" },
+        { "name": "D1", "type": "GPIO/TX" },
+        { "name": "D2", "type": "GPIO" },
+        { "name": "D3", "type": "PWM" },
+        { "name": "D4", "type": "GPIO" },
+        { "name": "D5", "type": "PWM" },
+        { "name": "D6", "type": "PWM" },
+        { "name": "D7", "type": "GPIO" },
+        { "name": "D8", "type": "GPIO" },
+        { "name": "D9", "type": "PWM" },
+        { "name": "D10", "type": "PWM/SS" },
+        { "name": "D11", "type": "PWM/MOSI" },
+        { "name": "D12", "type": "GPIO/MISO" },
+        { "name": "D13", "type": "GPIO/SCK" },
+        { "name": "AREF", "type": "AnalogRef" },
+        { "name": "SDA", "type": "I2C" },
+        { "name": "SCL", "type": "I2C" }
+      ]
+    },
+    {
+      "id": "arduino_uno_r4_wifi",
+      "name": "Arduino Uno R4 WiFi",
+      "category": "mcu_board",
+      "dimensions": { "width_mm": 53.34, "length_mm": 68.85, "height_mm": 15.0 },
+      "footprint": { "name": "Arduino_UNO_R4_WiFi", "pad_pitch_mm": 2.54, "mounting_holes": 4, "hole_diameter_mm": 3.2 },
+      "typical_current_ma": { "idle": 60, "wifi_active": 180, "active_max": 250 },
+      "operating_voltage_v": 5.0,
+      "cost_approx": { "usd": 27.5, "inr": 2400 },
+      "glb_asset": "arduino_uno_r4_wifi.glb",
+      "pins": [
+        { "name": "IOREF", "type": "Power" },
+        { "name": "RESET", "type": "Control" },
+        { "name": "3V3", "type": "Power" },
+        { "name": "5V", "type": "Power" },
+        { "name": "GND", "type": "GND" },
+        { "name": "VIN", "type": "Power" },
+        { "name": "A0", "type": "GPIO/DAC" },
+        { "name": "A1", "type": "GPIO/ADC" },
+        { "name": "A2", "type": "GPIO/ADC" },
+        { "name": "A3", "type": "GPIO/ADC" },
+        { "name": "A4", "type": "I2C/SDA" },
+        { "name": "A5", "type": "I2C/SCL" },
+        { "name": "D0", "type": "GPIO/RX" },
+        { "name": "D1", "type": "GPIO/TX" },
+        { "name": "D2", "type": "GPIO" },
+        { "name": "D3", "type": "PWM" },
+        { "name": "D4", "type": "GPIO" },
+        { "name": "D5", "type": "PWM" },
+        { "name": "D6", "type": "PWM" },
+        { "name": "D7", "type": "GPIO" },
+        { "name": "D8", "type": "GPIO" },
+        { "name": "D9", "type": "PWM" },
+        { "name": "D10", "type": "PWM/SS" },
+        { "name": "D11", "type": "PWM/MOSI" },
+        { "name": "D12", "type": "GPIO/MISO" },
+        { "name": "D13", "type": "GPIO/SCK" },
+        { "name": "QWIIC_SDA", "type": "I2C" },
+        { "name": "QWIIC_SCL", "type": "I2C" }
+      ]
+    },
+    {
+      "id": "esp32_devkit_v1",
+      "name": "ESP32 DevKit V1 (30-pin)",
+      "category": "mcu_board",
+      "dimensions": { "width_mm": 28.0, "length_mm": 51.4, "height_mm": 13.0 },
+      "footprint": { "name": "ESP32_DevKit_V1_30P", "pad_pitch_mm": 2.54, "row_spacing_mm": 25.4, "mounting_holes": 4, "hole_diameter_mm": 2.5 },
+      "typical_current_ma": { "idle": 35, "wifi_tx": 240, "active_max": 350 },
+      "operating_voltage_v": 3.3,
+      "cost_approx": { "usd": 3.5, "inr": 320 },
+      "glb_asset": "esp32_devkit.glb",
+      "pins": [
+        { "name": "EN", "type": "Control" },
+        { "name": "VP", "type": "GPIO/ADC" },
+        { "name": "VN", "type": "GPIO/ADC" },
+        { "name": "GPIO34", "type": "GPIO/ADC_IN" },
+        { "name": "GPIO35", "type": "GPIO/ADC_IN" },
+        { "name": "GPIO32", "type": "GPIO/PWM" },
+        { "name": "GPIO33", "type": "GPIO/PWM" },
+        { "name": "GPIO25", "type": "GPIO/DAC" },
+        { "name": "GPIO26", "type": "GPIO/DAC" },
+        { "name": "GPIO27", "type": "GPIO/PWM" },
+        { "name": "GPIO14", "type": "GPIO/PWM" },
+        { "name": "GPIO12", "type": "GPIO/PWM" },
+        { "name": "GPIO13", "type": "GPIO/PWM" },
+        { "name": "GND", "type": "GND" },
+        { "name": "VIN", "type": "Power" },
+        { "name": "GPIO23", "type": "GPIO/MOSI" },
+        { "name": "GPIO22", "type": "I2C/SCL" },
+        { "name": "TX0", "type": "GPIO/TX" },
+        { "name": "RX0", "type": "GPIO/RX" },
+        { "name": "GPIO21", "type": "I2C/SDA" },
+        { "name": "GPIO19", "type": "GPIO/MISO" },
+        { "name": "GPIO18", "type": "GPIO/SCK" },
+        { "name": "GPIO5", "type": "GPIO/SS" },
+        { "name": "GPIO17", "type": "GPIO/TX2" },
+        { "name": "GPIO16", "type": "GPIO/RX2" },
+        { "name": "GPIO4", "type": "GPIO/PWM" },
+        { "name": "GPIO2", "type": "GPIO/PWM" },
+        { "name": "GPIO15", "type": "GPIO/PWM" },
+        { "name": "3V3", "type": "Power" }
+      ]
+    },
+    {
+      "id": "resistor_025w",
+      "name": "1/4W Axial Resistor (DIN0207)",
+      "category": "passive",
+      "dimensions": { "width_mm": 2.5, "length_mm": 6.3, "height_mm": 2.5 },
+      "footprint": { "name": "R_Axial_DIN0207_L6.3mm_P10.16mm", "pad_pitch_mm": 10.16, "drill_diameter_mm": 0.8 },
+      "typical_current_ma": { "nominal": 10, "max_at_10k_5v": 0.5 },
+      "power_rating_w": 0.25,
+      "cost_approx": { "usd": 0.01, "inr": 1 },
+      "pins": [
+        { "name": "P1", "type": "Passive" },
+        { "name": "P2", "type": "Passive" }
+      ]
+    },
+    {
+      "id": "led_5mm",
+      "name": "5mm Through-Hole LED",
+      "category": "indicator",
+      "dimensions": { "width_mm": 5.0, "length_mm": 5.0, "height_mm": 8.6 },
+      "footprint": { "name": "LED_D5.0mm", "pad_pitch_mm": 2.54, "drill_diameter_mm": 0.9 },
+      "typical_current_ma": { "nominal": 15, "max": 20 },
+      "forward_voltage_v": { "red": 2.0, "green": 3.0, "blue": 3.2 },
+      "cost_approx": { "usd": 0.03, "inr": 2 },
+      "pins": [
+        { "name": "A", "type": "Anode" },
+        { "name": "K", "type": "Cathode" }
+      ]
+    },
+    {
+      "id": "pushbutton_6x6",
+      "name": "Tactile Pushbutton (6x6mm)",
+      "category": "input",
+      "dimensions": { "width_mm": 6.0, "length_mm": 6.0, "height_mm": 5.0 },
+      "footprint": { "name": "SW_PUSH_6mm", "pad_pitch_mm": 4.5, "row_spacing_mm": 6.5, "drill_diameter_mm": 1.0 },
+      "typical_current_ma": { "max_contact_rating": 50 },
+      "cost_approx": { "usd": 0.05, "inr": 4 },
+      "pins": [
+        { "name": "1", "type": "Switch_A" },
+        { "name": "2", "type": "Switch_A" },
+        { "name": "3", "type": "Switch_B" },
+        { "name": "4", "type": "Switch_B" }
+      ]
+    },
+    {
+      "id": "oled_096_i2c",
+      "name": "0.96\" I2C OLED Display (SSD1306 128x64)",
+      "category": "display",
+      "dimensions": { "width_mm": 27.3, "length_mm": 27.8, "height_mm": 4.3 },
+      "footprint": { "name": "OLED_0.96_I2C_4P", "pad_pitch_mm": 2.54, "mounting_holes": 4, "hole_diameter_mm": 2.0 },
+      "typical_current_ma": { "typical": 15, "all_pixels_on": 25 },
+      "operating_voltage_v": 3.3,
+      "cost_approx": { "usd": 2.2, "inr": 190 },
+      "pins": [
+        { "name": "GND", "type": "GND" },
+        { "name": "VCC", "type": "Power" },
+        { "name": "SCL", "type": "I2C" },
+        { "name": "SDA", "type": "I2C" }
+      ]
+    },
+    {
+      "id": "hc_sr04",
+      "name": "HC-SR04 Ultrasonic Distance Sensor",
+      "category": "sensor",
+      "dimensions": { "width_mm": 20.0, "length_mm": 45.0, "height_mm": 15.0 },
+      "footprint": { "name": "HC-SR04_4P", "pad_pitch_mm": 2.54, "mounting_holes": 4, "hole_diameter_mm": 1.6 },
+      "typical_current_ma": { "idle": 2, "measuring": 15 },
+      "operating_voltage_v": 5.0,
+      "cost_approx": { "usd": 1.2, "inr": 95 },
+      "pins": [
+        { "name": "VCC", "type": "Power" },
+        { "name": "TRIG", "type": "GPIO" },
+        { "name": "ECHO", "type": "GPIO" },
+        { "name": "GND", "type": "GND" }
+      ]
+    },
+    {
+      "id": "sg90_servo",
+      "name": "SG90 Micro Servo (9g)",
+      "category": "actuator",
+      "dimensions": { "width_mm": 11.8, "length_mm": 22.2, "height_mm": 22.7 },
+      "footprint": { "name": "PinHeader_1x03_P2.54mm", "pad_pitch_mm": 2.54, "connector": "3-pin Dupont JR" },
+      "typical_current_ma": { "idle": 10, "moving": 250, "stall": 650 },
+      "operating_voltage_v": 5.0,
+      "cost_approx": { "usd": 1.6, "inr": 135 },
+      "pins": [
+        { "name": "SIG", "type": "PWM" },
+        { "name": "VCC", "type": "Power" },
+        { "name": "GND", "type": "GND" }
+      ]
+    },
+    {
+      "id": "screw_terminal_2p",
+      "name": "2-Pin Screw Terminal Block (5.08mm Pitch)",
+      "category": "connector",
+      "dimensions": { "width_mm": 7.6, "length_mm": 10.16, "height_mm": 10.0 },
+      "footprint": { "name": "TerminalBlock_2P_P5.08mm", "pad_pitch_mm": 5.08, "drill_diameter_mm": 1.3 },
+      "typical_current_ma": { "max_rating": 10000 },
+      "cost_approx": { "usd": 0.12, "inr": 10 },
+      "pins": [
+        { "name": "1", "type": "Terminal" },
+        { "name": "2", "type": "Terminal" }
+      ]
+    }
+  ]
+}
