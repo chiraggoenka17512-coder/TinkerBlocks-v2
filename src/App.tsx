@@ -70,6 +70,14 @@ import { ProjectsDashboard } from './components/ProjectsDashboard';
 import { SerialBuildDrawer } from './components/SerialBuildDrawer';
 import { VirtualCircuit, type SerialLogEntry } from './components/VirtualCircuit';
 import { WiringGuideModal } from './components/WiringGuideModal';
+import { lazy, Suspense } from 'react';
+import { useProjectStore } from './state/projectStateStore';
+import { buildProjectSnapshotFromCircuit, convertComponentsToPcb } from './state/projectStateBridge';
+
+const LazySchematicStudio = lazy(() => import('./components/studios/SchematicStudio'));
+const LazyPcbStudio = lazy(() => import('./components/studios/PcbStudio'));
+const LazyCasingStudio = lazy(() => import('./components/studios/CasingStudio'));
+const LazyCrossLayerAiPanel = lazy(() => import('./components/studios/CrossLayerAiPanel'));
 import {
   auth,
   bulkDeleteCloudProjects,
@@ -187,8 +195,8 @@ function TinkerBlocksStudio() {
   viewRef.current = view;
 
   const [selectedBoard, setSelectedBoard] = useState<BoardId>('uno-hc05');
-  const [studioMode, setStudioMode] = useState<'blocks' | 'simulator'>('blocks');
-  const studioModeRef = useRef<'blocks' | 'simulator'>(studioMode);
+  const [studioMode, setStudioMode] = useState<'blocks' | 'simulator' | 'schematic' | 'pcb' | 'casing'>('blocks');
+  const studioModeRef = useRef<'blocks' | 'simulator' | 'schematic' | 'pcb' | 'casing'>(studioMode);
   studioModeRef.current = studioMode;
 
   const [simAutoStartSignal, setSimAutoStartSignal] = useState(0);
@@ -258,6 +266,24 @@ function TinkerBlocksStudio() {
 
   const [programAst, setProgramAst] = useState<ProgramAst>(EMPTY_AST);
   const [cppCode, setCppCode] = useState<string>('');
+
+  // Non-destructive ProjectState bridge sync (mirrors 3D circuit + Blockly code)
+  useEffect(() => {
+    const snap = buildProjectSnapshotFromCircuit(circuitParts, circuitWires, selectedBoard, cppCode);
+    useProjectStore.getState().syncFromWorkspace({
+      projectTitle,
+      boardId: selectedBoard,
+      parts: circuitParts,
+      wires: circuitWires,
+      components: snap.components,
+      nets: snap.nets,
+      ercIssues: snap.ercIssues,
+      cppCode,
+      microPythonCode: snap.microPythonCode,
+      totalCostUsd: snap.totalCostUsd,
+      totalCurrentMa: snap.totalCurrentMa,
+    });
+  }, [circuitParts, circuitWires, selectedBoard, cppCode, projectTitle]);
   const autoSaveTimerRef = useRef<number | null>(null);
 
   // Unified Global Undo/Redo History Stack (Blockly workspace + 3D Circuit edits + Board switches)
@@ -1958,14 +1984,56 @@ function TinkerBlocksStudio() {
             role="tab"
             aria-selected={studioMode === 'simulator'}
             onClick={() => runTransition('3D Simulator', () => setStudioMode('simulator'))}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[6px] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
               studioMode === 'simulator'
                 ? 'bg-white text-[#005F6B] shadow-xs'
                 : 'text-white/80 hover:text-white hover:bg-white/10'
             }`}
           >
             <Box className="w-3.5 h-3.5" />
-            <span>3D Simulator</span>
+            <span>3D Lab</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studioMode === 'schematic'}
+            onClick={() => runTransition('Schematic Studio', () => setStudioMode('schematic'))}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              studioMode === 'schematic'
+                ? 'bg-white text-[#005F6B] shadow-xs'
+                : 'text-white/80 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <span>Schematic</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studioMode === 'pcb'}
+            onClick={() => runTransition('PCB Studio', () => setStudioMode('pcb'))}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              studioMode === 'pcb'
+                ? 'bg-white text-[#005F6B] shadow-xs'
+                : 'text-white/80 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <span>PCB</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studioMode === 'casing'}
+            onClick={() => runTransition('3D Casing Studio', () => setStudioMode('casing'))}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              studioMode === 'casing'
+                ? 'bg-white text-[#005F6B] shadow-xs'
+                : 'text-white/80 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <span>3D Casing</span>
           </button>
         </div>
 
@@ -2222,6 +2290,69 @@ function TinkerBlocksStudio() {
               initialCompletedChallengeIds={studentProfile?.completedChallengeIds}
               onChallengeCompleted={handleChallengeCompleted}
             />
+          </section>
+        )}
+
+        {/* Mode 3 — Lazy-loaded 2D Schematic Studio + Live ERC */}
+        {studioMode === 'schematic' && (
+          <section aria-label="2D Schematic Studio" className="w-full h-full min-h-0 flex-1 flex flex-col">
+            <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#0B1220] text-cyan-300 text-sm">Loading Schematic Studio…</div>}>
+              <div className="flex-1 min-h-0">
+                <LazySchematicStudio
+                  onLoadDemoCircuit={(parts, wires) => {
+                    setCircuitParts(parts);
+                    setCircuitWires(wires);
+                  }}
+                  onConvertToPcb={() => {
+                    const snap = buildProjectSnapshotFromCircuit(circuitParts, circuitWires, selectedBoard, cppCode);
+                    const pcbRes = convertComponentsToPcb(snap.components);
+                    useProjectStore.getState().setPcbState({
+                      converted: true,
+                      footprints: pcbRes.footprints,
+                      ratsnest: pcbRes.ratsnest,
+                    });
+                    useProjectStore.getState().setCasingState({ cutouts: pcbRes.cutouts });
+                    setStudioMode('pcb');
+                  }}
+                />
+              </div>
+              <div className="shrink-0 p-2 bg-[#070D17] border-t border-[#1E293B]">
+                <LazyCrossLayerAiPanel
+                  onMutateCircuit={(nextParts, nextWires) => {
+                    setCircuitParts(nextParts);
+                    setCircuitWires(nextWires);
+                  }}
+                />
+              </div>
+            </Suspense>
+          </section>
+        )}
+
+        {/* Mode 4 — Lazy-loaded 2D PCB Studio + Auto-Router + DRC + Export */}
+        {studioMode === 'pcb' && (
+          <section aria-label="2D PCB Studio" className="w-full h-full min-h-0 flex-1 flex flex-col">
+            <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#070D17] text-amber-300 text-sm">Loading PCB Studio…</div>}>
+              <LazyPcbStudio onOpenCasing={() => setStudioMode('casing')} />
+            </Suspense>
+          </section>
+        )}
+
+        {/* Mode 5 — Lazy-loaded Parametric 3D Casing Studio */}
+        {studioMode === 'casing' && (
+          <section aria-label="3D Casing Studio" className="w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden">
+            <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#070D17] text-teal-300 text-sm">Loading 3D Casing Studio…</div>}>
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <LazyCasingStudio />
+              </div>
+              <div className="shrink-0 p-2 bg-[#070D17] border-t border-[#1E293B]">
+                <LazyCrossLayerAiPanel
+                  onMutateCircuit={(nextParts, nextWires) => {
+                    setCircuitParts(nextParts);
+                    setCircuitWires(nextWires);
+                  }}
+                />
+              </div>
+            </Suspense>
           </section>
         )}
       </main>

@@ -9,3 +9,4 @@ coverage/
 
 # Rust build artifacts
 crates/*/target/
+rust-core/target/
